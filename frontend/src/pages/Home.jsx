@@ -22,20 +22,20 @@ export default function Home() {
     <main className="mx-auto max-w-6xl px-4 py-8">
       <section className="mb-8 grid gap-6 md:grid-cols-2 md:items-center">
         <div>
-          <h1 className="text-4xl font-bold leading-tight md:text-5xl">Dadi ka andaaz,<br />ab recipe mein.</h1>
+          <h1 className="text-4xl font-bold leading-tight md:text-5xl">Ghar ka andaaz,<br />ab recipe mein.</h1>
           <p className="mt-3 text-lg text-masala-soft">
-            Cooking video daalo. Andaaz Se sunta hai (Amazon Transcribe), dekhta hai (Nova 2 Lite), aur dono ko jod ke
-            step-by-step recipe banata hai. "Thoda sa ghee" jaisi baaton ka andaza fixed rules se lagta hai, aur aap
-            confirm karte ho.
+            Upload a video of any home cook (Dadi, Nani, Maa) making a dish. Andaaz Se listens (Amazon Transcribe), watches
+            (Nova 2 Lite) and lines the two up into a step-by-step recipe a first-timer can follow. Vague amounts like
+            "thoda sa ghee" are turned into measures by fixed rules, and you confirm anything unsure.
           </p>
         </div>
         <Uploader />
       </section>
 
-      <h2 className="mb-3 text-2xl font-bold">Meri recipes</h2>
+      <h2 className="mb-3 text-2xl font-bold">My recipes</h2>
       {error && <div className="text-mirchi">{error}</div>}
-      {recipes === null && !error && <div className="text-masala-soft">Load ho raha hai...</div>}
-      {recipes?.length === 0 && <div className="text-masala-soft">Abhi koi recipe nahi. Upar se pehla video daalo.</div>}
+      {recipes === null && !error && <div className="text-masala-soft">Loading...</div>}
+      {recipes?.length === 0 && <div className="text-masala-soft">No recipes yet. Upload your first video above.</div>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {recipes?.map((r) => (
           <Link key={r.recipeId} to={`/r/${r.recipeId}`} className="card overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
@@ -47,7 +47,7 @@ export default function Home() {
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                 <span className={`chip ${STATUS_CLS[r.status] || 'bg-masala/10'}`}>{STATUS_LABEL[r.status] || r.status}</span>
                 {r.stepCount ? <span className="text-masala-soft">{r.stepCount} steps</span> : null}
-                {r.status === 'REVIEW' && r.openFlags > 0 && <span className="text-haldi-dark">{r.openFlags} confirm baaki</span>}
+                {r.status === 'REVIEW' && r.openFlags > 0 && <span className="text-haldi-dark">{r.openFlags} left to confirm</span>}
               </div>
             </div>
           </Link>

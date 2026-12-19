@@ -13,7 +13,7 @@ export default function SharedPage() {
   }, [token])
 
   if (error) return <main className="mx-auto max-w-4xl p-6 text-mirchi">{error}</main>
-  if (!item) return <main className="mx-auto max-w-4xl p-6 text-masala-soft">Load ho raha hai...</main>
+  if (!item) return <main className="mx-auto max-w-4xl p-6 text-masala-soft">Loading...</main>
   const recipe = item.recipe
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">

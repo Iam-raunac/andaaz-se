@@ -11,7 +11,7 @@ steps and the words. It is not trusted with facts. For each step this module:
     near that step,
   * computes the quantity ONLY with the deterministic rules in
     ``quantity_rules.resolve``,
-  * adds a flag (yellow "Dadi se confirm karo" badge in the UI) wherever the
+  * adds a flag (yellow "Check with the cook" badge in the UI) wherever the
     evidence is weak, so a human must confirm before the recipe is approved.
 """
 
@@ -51,7 +51,7 @@ def _ingredient_key(name: str) -> str:
 
 
 def _no_quantity(reason: str) -> Quantity:
-    return Quantity(display="Matra nahi pata: dadi se poochho", display_en="Amount unknown: ask the cook",
+    return Quantity(display="Amount unknown: ask the cook", display_en="Amount unknown: ask the cook",
                     source="none", explanation=reason, needs_confirmation=True)
 
 
@@ -81,7 +81,7 @@ def verify(
             # evidence frame outside the step: pick the most confident frame inside it instead
             inside = [f for f in frames if start <= f.t <= end] or [ev]
             ev = max(inside, key=lambda f: f.confidence)
-            flags.append(Flag(code="FRAME_MOVED", reason="Agent ka chuna frame step ke time se bahar tha, step ke andar wala frame lagaya", frame_t=ev.t))
+            flags.append(Flag(code="FRAME_MOVED", reason="The frame the agent picked was outside this step, so the clearest frame inside the step is shown instead", frame_t=ev.t))
         ev_t = ev.t if ev else start
         near_frames = [f for f in frames if start - HINT_WINDOW <= f.t <= end + HINT_WINDOW]
 
@@ -101,7 +101,7 @@ def verify(
                 else:
                     stats["quotes_rejected"] += 1
                     flags.append(Flag(code="QUOTE_NOT_FOUND",
-                                      reason=f'"{add.phrase_heard}" transcript mein nahi mila, isliye use nahi kiya', frame_t=ev_t))
+                                      reason=f'"{add.phrase_heard}" is not in the transcript, so it was not used', frame_t=ev_t))
             hint = None
             hint_t = None
             if add.visual_hint and add.visual_hint != "none":
@@ -114,11 +114,11 @@ def verify(
                 else:
                     stats["hints_rejected"] += 1
                     flags.append(Flag(code="HINT_NOT_SEEN",
-                                      reason=f"'{add.visual_hint}' kisi frame mein nahi dikha, isliye use nahi kiya", frame_t=ev_t))
+                                      reason=f"'{add.visual_hint}' was not seen in any frame of this step, so it was not used", frame_t=ev_t))
 
             result = quantity_rules.resolve(resolved_text, add.ingredient, hint)
             if result is None:
-                qty = _no_quantity("Na bola gaya, na dikha")
+                qty = _no_quantity("Not said and not seen")
                 stats["quantities"]["none"] += 1
             else:
                 qty = Quantity(
@@ -135,12 +135,12 @@ def verify(
                 qty = _apply_ratio(qty, last_grain)
             if qty.needs_confirmation:
                 flags.append(Flag(code="CONFIRM_QUANTITY",
-                                  reason=f"{add.ingredient}: {qty.display}. {qty.explanation}. Dadi se confirm karo.",
+                                  reason=f"{add.ingredient}: {qty.display}. {qty.explanation}. Please check with the cook.",
                                   frame_t=qty.evidence_frame_t))
             additions.append(Addition(ingredient=add.ingredient.strip(), quantity=qty))
 
         for f in agent_flags.get(idx, []):
-            flags.append(Flag(code="AGENT_UNSURE", reason=f.get("reason", "Agent ko pakka nahi"), frame_t=f.get("frame_t", ev_t)))
+            flags.append(Flag(code="AGENT_UNSURE", reason=f.get("reason", "The agent was not sure about this step"), frame_t=f.get("frame_t", ev_t)))
 
         duration_hint = None
         whistles = None
@@ -151,16 +151,24 @@ def verify(
                 # count from the transcript's own words, never from the agent's copy
                 whistles = quantity_rules.parse_whistles(found[1]) or quantity_rules.parse_whistles(found[0].text)
             else:
-                flags.append(Flag(code="QUOTE_NOT_FOUND", reason=f'Time wali baat "{sd.duration_phrase}" transcript mein nahi mili', frame_t=ev_t))
+                flags.append(Flag(code="QUOTE_NOT_FOUND", reason=f'The timing "{sd.duration_phrase}" is not in the transcript', frame_t=ev_t))
 
         if not sd.cue:
-            flags.append(Flag(code="NO_CUE", reason="Kaise pata chalega ki step ho gaya? Video mein saaf nahi tha.", frame_t=ev_t))
+            flags.append(Flag(code="NO_CUE", reason="How do you know this step is done? The video did not make it clear.", frame_t=ev_t))
+
+        # what was heard and what was seen in this step, side by side (shown as "Heard / Seen" on the card)
+        heard = [
+            {"t": seg.start, "text": seg.text}
+            for seg in segments
+            if seg.end >= start - 1 and seg.start <= end + 1
+        ][:3]
+        seen = {"t": ev.t, "text": ev.action} if ev is not None and ev.action and ev.confidence > 0 else None
 
         steps.append(Step(
             index=idx, title=sd.title.strip(), instruction=sd.instruction.strip(), cue=sd.cue,
             start_t=start, end_t=end, evidence_frame_t=ev_t, evidence_frame_key=ev.key if ev else None,
             flame=sd.flame if sd.flame != "unknown" else (ev.flame if ev else "unknown"),
-            duration_hint=duration_hint, whistles=whistles, additions=additions, flags=_dedupe(flags),
+            duration_hint=duration_hint, whistles=whistles, heard=heard, seen=seen, additions=additions, flags=_dedupe(flags),
             confirmed=False,
         ))
 
@@ -194,12 +202,12 @@ def _apply_ratio(qty: Quantity, grain: Quantity | None) -> Quantity:
     factor = qty.amount_min or 1
     if grain is None or grain.amount_min is None or not grain.unit:
         qty.needs_confirmation = True
-        qty.explanation += ". Chawal/dal kitna tha, ye pata nahi chala"
+        qty.explanation += ". The amount of rice/dal was not found, so this cannot be worked out"
         return qty
     lo, hi = quantity_rules.scale_ratio(factor, grain.amount_min, grain.amount_max)
     res = quantity_rules.QuantityResult(
         amount_min=lo, amount_max=hi, unit=grain.unit, source="spoken" if grain.source == "spoken" else "rule",
-        rule_id="S-RATIO-SCALED", explanation=f"{qty.explanation}: {grain.display.replace('lagbhag ', '')} x {quantity_rules._fmt_number(factor)}",
+        rule_id="S-RATIO-SCALED", explanation=f"{qty.explanation}: {grain.display.replace('about ', '')} x {quantity_rules._fmt_number(factor)}",
         needs_confirmation=grain.needs_confirmation,
     )
     res = quantity_rules._decorate(res)

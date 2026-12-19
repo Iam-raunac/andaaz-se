@@ -47,7 +47,7 @@ export default function CookPage({ shared }) {
   }
 
   if (error && !item) return <main className="p-6 text-mirchi">{error}</main>
-  if (!item?.recipe) return <main className="p-6 text-masala-soft">Load ho raha hai...</main>
+  if (!item?.recipe) return <main className="p-6 text-masala-soft">Loading...</main>
   const steps = item.recipe.steps
   const step = steps[i]
   const frame = item.frames?.length
@@ -78,21 +78,21 @@ export default function CookPage({ shared }) {
               ))}
             </ul>
           )}
-          {step.cue && <p className="mt-5 rounded-xl bg-pudina/30 px-4 py-3 text-xl"><b>Pehchaan:</b> {step.cue}</p>}
+          {step.cue && <p className="mt-5 rounded-xl bg-pudina/30 px-4 py-3 text-xl"><b>Done when:</b> {step.cue}</p>}
           {step.whistles && (
             <div className="mt-5 flex items-center gap-4 rounded-xl bg-haldi/20 px-4 py-3 text-xl">
-              <span><b>Seeti gino:</b> {seeti} / {step.whistles}</span>
-              <button className="btn bg-haldi px-5 py-2 text-masala" onClick={() => setSeeti((v) => v + 1)}>+1 seeti</button>
-              {seeti >= step.whistles && <span className="font-bold">Gas band karo!</span>}
+              <span><b>Count whistles:</b> {seeti} / {step.whistles}</span>
+              <button className="btn bg-haldi px-5 py-2 text-masala" onClick={() => setSeeti((v) => v + 1)}>+1 whistle</button>
+              {seeti >= step.whistles && <span className="font-bold">Turn the gas off!</span>}
             </div>
           )}
         </div>
       </div>
       {error && <div className="px-4 text-center text-sm text-haldi">{error}</div>}
       <div className="sticky bottom-0 flex items-center justify-between gap-3 bg-masala px-4 py-4">
-        <button className="btn bg-cream/10 px-6 py-4 text-xl text-cream" disabled={i === 0} onClick={() => setI(i - 1)}>Pichla</button>
-        <button className="btn bg-haldi px-6 py-4 text-xl text-masala" onClick={speak} disabled={speaking}>{speaking ? 'Bol rahi hai...' : 'Suno'}</button>
-        <button className="btn bg-cream px-6 py-4 text-xl text-masala" disabled={i === steps.length - 1} onClick={() => setI(i + 1)}>Agla</button>
+        <button className="btn bg-cream/10 px-6 py-4 text-xl text-cream" disabled={i === 0} onClick={() => setI(i - 1)}>Back</button>
+        <button className="btn bg-haldi px-6 py-4 text-xl text-masala" onClick={speak} disabled={speaking}>{speaking ? 'Speaking...' : 'Listen'}</button>
+        <button className="btn bg-cream px-6 py-4 text-xl text-masala" disabled={i === steps.length - 1} onClick={() => setI(i + 1)}>Next</button>
       </div>
       <audio ref={audio} onEnded={() => setSpeaking(false)} onPause={() => setSpeaking(false)} />
     </main>

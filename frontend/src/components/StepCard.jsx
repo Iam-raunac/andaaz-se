@@ -68,7 +68,7 @@ export default function StepCard({ step, frames, onSeek, onSave, readOnly }) {
   return (
     <article className={`card overflow-hidden ${openFlags.length ? 'ring-2 ring-haldi' : ''}`}>
       <div className="grid gap-0 md:grid-cols-[220px_1fr]">
-        <button className="relative block aspect-[3/4] bg-masala/5 md:aspect-auto md:h-full" onClick={() => onSeek?.(step.evidence_frame_t)} title="Video mein yeh pal dekho">
+        <button className="relative block aspect-[3/4] bg-masala/5 md:aspect-auto md:h-full" onClick={() => onSeek?.(step.evidence_frame_t)} title="Play this moment in the video">
           {img && <img src={img} alt={`Step ${step.index + 1} frame`} className="h-full w-full object-cover" />}
           <span className="absolute bottom-2 left-2 rounded-md bg-masala/80 px-2 py-0.5 text-xs text-cream">{fmtT(step.evidence_frame_t)}</span>
         </button>
@@ -77,9 +77,9 @@ export default function StepCard({ step, frames, onSeek, onSave, readOnly }) {
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-masala font-display text-lg text-cream">{step.index + 1}</span>
             <h3 className="text-xl font-bold">{step.title}</h3>
             {FLAME[step.flame] && <span className="chip bg-mirchi/10 text-mirchi">{FLAME[step.flame]}</span>}
-            {step.whistles && <span className="chip bg-haldi/20 text-masala">{step.whistles} seeti</span>}
+            {step.whistles && <span className="chip bg-haldi/20 text-masala">{step.whistles} whistles (seeti)</span>}
             {step.confirmed && <span className="chip bg-pudina/15 text-pudina">Confirmed</span>}
-            {step.edited_by_user && <span className="chip bg-masala/10">Family ne badla</span>}
+            {step.edited_by_user && <span className="chip bg-masala/10">Edited by family</span>}
             <span className="ml-auto text-xs text-masala-soft">{fmtT(step.start_t)} – {fmtT(step.end_t)}</span>
           </div>
 
@@ -97,24 +97,46 @@ export default function StepCard({ step, frames, onSeek, onSave, readOnly }) {
                 </ul>
               )}
               {step.cue && (
-                <p className="mt-3 rounded-lg bg-pudina/10 px-3 py-2 text-sm"><b>Pehchaan:</b> {step.cue}</p>
+                <p className="mt-3 rounded-lg bg-pudina/10 px-3 py-2 text-sm"><b>Done when:</b> {step.cue}</p>
               )}
-              {step.duration_hint && <p className="mt-2 text-sm text-masala-soft">Time: “{step.duration_hint}”</p>}
+              {step.duration_hint && <p className="mt-2 text-sm text-masala-soft">Timing, in the cook's words: “{step.duration_hint}”</p>}
+              {(step.heard?.length > 0 || step.seen) && (
+                <div className="mt-3 grid gap-2 rounded-lg bg-masala/5 p-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-masala-soft">Heard</div>
+                    {step.heard?.length ? step.heard.map((h, k) => (
+                      <div key={k}>
+                        <button className="mr-1 font-mono text-xs underline decoration-dotted" onClick={() => onSeek?.(h.t)}>{fmtT(h.t)}</button>
+                        <span className="italic">“{h.text}”</span>
+                      </div>
+                    )) : <div className="text-masala-soft">Nothing said here</div>}
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wide text-masala-soft">Seen</div>
+                    {step.seen ? (
+                      <div>
+                        <button className="mr-1 font-mono text-xs underline decoration-dotted" onClick={() => onSeek?.(step.seen.t)}>{fmtT(step.seen.t)}</button>
+                        {step.seen.text}
+                      </div>
+                    ) : <div className="text-masala-soft">No clear frame</div>}
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <div className="mt-3 space-y-3">
               <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={80} />
               <textarea className="input min-h-24" value={form.instruction} onChange={(e) => setForm({ ...form, instruction: e.target.value })} maxLength={600} />
-              <input className="input" placeholder="Pehchaan: kaise pata chalega ki ho gaya?" value={form.cue} onChange={(e) => setForm({ ...form, cue: e.target.value })} maxLength={300} />
+              <input className="input" placeholder="Done when: how do you know this step is done?" value={form.cue} onChange={(e) => setForm({ ...form, cue: e.target.value })} maxLength={300} />
               {form.additions.map((a, i) => (
                 <div key={i} className="grid grid-cols-2 gap-2 rounded-lg bg-masala/5 p-2 sm:grid-cols-[1.5fr_0.7fr_0.7fr_1fr]">
                   <input className="input" value={a.ingredient} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, ingredient: e.target.value }; setForm({ ...form, additions: ad }) }} />
-                  <input className="input" type="number" min="0" step="0.25" placeholder="kam se kam" value={a.amount_min} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, amount_min: e.target.value }; setForm({ ...form, additions: ad }) }} />
-                  <input className="input" type="number" min="0" step="0.25" placeholder="zyada se zyada" value={a.amount_max} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, amount_max: e.target.value }; setForm({ ...form, additions: ad }) }} />
+                  <input className="input" type="number" min="0" step="0.25" placeholder="min" value={a.amount_min} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, amount_min: e.target.value }; setForm({ ...form, additions: ad }) }} />
+                  <input className="input" type="number" min="0" step="0.25" placeholder="max" value={a.amount_max} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, amount_max: e.target.value }; setForm({ ...form, additions: ad }) }} />
                   <select className="input" value={a.unit} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, unit: e.target.value }; setForm({ ...form, additions: ad }) }}>
                     {UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
-                  <input className="input col-span-2 sm:col-span-4" placeholder='Ya apne shabdon mein, jaise "ek chhoti katori"' value={a.display} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, display: e.target.value }; setForm({ ...form, additions: ad }) }} maxLength={120} />
+                  <input className="input col-span-2 sm:col-span-4" placeholder='Or in your own words, e.g. "1 small katori"' value={a.display} onChange={(e) => { const ad = [...form.additions]; ad[i] = { ...a, display: e.target.value }; setForm({ ...form, additions: ad }) }} maxLength={120} />
                 </div>
               ))}
             </div>
@@ -122,7 +144,7 @@ export default function StepCard({ step, frames, onSeek, onSave, readOnly }) {
 
           {openFlags.length > 0 && !editing && (
             <div className="mt-4 rounded-xl bg-haldi/15 p-3">
-              <div className="mb-2 font-display font-semibold text-haldi-dark">Dadi se confirm karo</div>
+              <div className="mb-2 font-display font-semibold text-haldi-dark">Check with the cook</div>
               <ul className="space-y-2">
                 {openFlags.map((f, i) => {
                   const u = frameUrlAt(frames, f.frame_t)
@@ -146,8 +168,8 @@ export default function StepCard({ step, frames, onSeek, onSave, readOnly }) {
             <div className="mt-4 flex flex-wrap gap-2">
               {!editing ? (
                 <>
-                  {!step.confirmed && <button className="btn-haldi" disabled={busy} onClick={() => save(true)}>Sahi hai, confirm</button>}
-                  <button className="btn-ghost" onClick={startEdit}>Badlo</button>
+                  {!step.confirmed && <button className="btn-haldi" disabled={busy} onClick={() => save(true)}>Looks right, confirm</button>}
+                  <button className="btn-ghost" onClick={startEdit}>Edit</button>
                 </>
               ) : (
                 <>

@@ -1,22 +1,24 @@
 # Andaaz Se
 
-**Dadi ka andaaz, ab recipe mein.** Upload a home cooking video in Hindi/Hinglish and get a step-by-step recipe that a first-time cook can follow, with a real frame from the video on every step. Vague amounts like *"thoda sa ghee"* or *"ek mutthi dhaniya"* are turned into measures by fixed, auditable rules (never by the LLM), and anything uncertain is flagged for the family to confirm before the recipe is approved.
+**Ghar ka andaaz, ab recipe mein.** Record any home cook (Dadi, Nani, Maa) making a dish while they talk in Hindi/Hinglish, and get a step-by-step recipe in clear English that a first-time cook can follow, with a real frame from the video on every step. Vague amounts like *"thoda sa ghee"* or *"ek mutthi dhaniya"* are turned into measures by fixed, auditable rules (never by the LLM), and anything uncertain is flagged for the family to confirm before the recipe is approved.
 
 Built for **WeMakeDevs x AWS Winter Hacks 2026**.
 
 ## The problem
 
-Family recipes in India mostly live in someone's hands, not on paper. Dadi says *"thoda sa ghee, andaaz se"*, and only the video knows how much was actually in the spoon. A grandchild in a hostel who wants to cook it alone has nothing to follow.
+Family recipes in India mostly live in someone's hands, not on paper: a Dadi's gajar ka halwa, a Nani's dal, a Maa's rice. The cook says *"thoda sa ghee"* with a gesture the microphone can't capture, or *"do glass chawal, do seeti, baaki andaaz se"*, and only the video knows what that means. A first-timer cooking alone in a hostel has nothing to follow. Our demo video is the author's mother making pressure-cooker rice.
+
+The output is in **clear English**. The cook's own Hindi words are kept only as quotes next to the computed amount (e.g. *2 glass* · "दो गिलास पानी"), so you can see where every number came from.
 
 The hard part is joining **what was said** with **what was done** on one timeline:
 
 | Layer | What it does | AWS service |
 |---|---|---|
-| **Sunna** (listen) | Hindi/Hinglish speech to text, with a time for every word | Amazon Transcribe (`hi-IN`) |
-| **Dekhna** (watch) | Describes the sharpest frame of every 2 seconds: ingredient, action, flame, and a *closed-vocabulary* hand-quantity hint | Amazon Bedrock, **Nova 2 Lite** (images; it does not hear audio, so Transcribe is needed) |
-| **Jodna** (join) | An agent merges both timelines into steps, quotes the exact words for every amount, and flags doubts | **Strands Agents SDK** on Bedrock, with a Bedrock Guardrail |
+| **Listen** | Hindi/Hinglish speech to text, with a time for every word | Amazon Transcribe (`hi-IN`) |
+| **Watch** | Describes the sharpest frame of every 2 seconds: ingredient, action, flame, and a *closed-vocabulary* hand-quantity hint | Amazon Bedrock, **Nova 2 Lite** (images; it does not hear audio, so Transcribe is needed) |
+| **Line up** | An agent merges both timelines into steps, quotes the exact words for every amount, and flags doubts. Every step card shows **Heard** (transcript lines with times) next to **Seen** (the frame description), so you can check the alignment | **Strands Agents SDK** on Bedrock, with a Bedrock Guardrail |
 | **Rules** | `thoda sa` + ghee -> `1-2 tbsp`, `do gilaas chawal` + `dugna paani` -> `4 glass`, `teen seeti` -> 3 whistles, etc. | Plain Python (`backend/andaaz/quantity_rules.py`) |
-| **Human review** | Yellow "Dadi se confirm karo" steps must be confirmed or edited before approval | React app + API Gateway + DynamoDB |
+| **Human review** | Yellow "Check with the cook" steps must be confirmed or edited before approval. Recipes can be deleted (video, frames and share link included) | React app + API Gateway + DynamoDB |
 | **Cook Mode** | One big step per screen, read aloud | Amazon Polly (Kajal, neural) |
 
 ## Architecture
@@ -53,9 +55,9 @@ Then [`verifier.py`](backend/andaaz/verifier.py) checks every claim:
 1. The quote must really be in the transcript near that step (fuzzy match for spelling, but number words must match exactly: "teen cup" never matches "do cup"). Otherwise it is dropped and the step is flagged.
 2. The visual hint must really appear in a Nova frame near that step. Otherwise dropped and flagged.
 3. The quantity is computed only by [`quantity_rules.resolve()`](backend/andaaz/quantity_rules.py), which returns a range, a unit and a rule id (e.g. `R-SMALL-FAT`, `V-SPOON_HEAPED-SWEETENER`, `S-EXPLICIT-CUP`).
-4. Anything from a rule or a visual estimate gets a "confirm karo" flag. The API refuses to approve a recipe while any flag is open.
+4. Anything from a rule or a visual estimate gets a "Please confirm" flag. The API refuses to approve a recipe while any flag is open.
 
-Every quantity on the card shows its source: *Bola gaya* (said), *Video mein dikha* (seen), *Rule se andaza*, *Family ne confirm kiya*. The **"Kaise bana?"** panel shows the transcript, the frame descriptions and every tool call the agent made.
+Every quantity on the card shows its source: *Said by the cook*, *Seen in video*, *Rule estimate*, *Confirmed by family*. The **"How was this made?"** panel shows the transcript, the frame descriptions and every tool call the agent made.
 
 ### Pipeline details
 

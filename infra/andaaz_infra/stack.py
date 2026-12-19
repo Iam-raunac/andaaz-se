@@ -475,7 +475,7 @@ class AndaazStack(Stack):
             self, "Api",
             cors_preflight=apigw.CorsPreflightOptions(
                 allow_origins=allowed_origins,
-                allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.PATCH, apigw.CorsHttpMethod.OPTIONS],
+                allow_methods=[apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.PATCH, apigw.CorsHttpMethod.DELETE, apigw.CorsHttpMethod.OPTIONS],
                 allow_headers=["authorization", "content-type"],
                 max_age=Duration.hours(1),
             ),
@@ -486,7 +486,7 @@ class AndaazStack(Stack):
         api_integration = integrations.HttpLambdaIntegration("ApiIntegration", api_fn)
         private_routes = [
             ("/recipes", [apigw.HttpMethod.GET, apigw.HttpMethod.POST]),
-            ("/recipes/{id}", [apigw.HttpMethod.GET]),
+            ("/recipes/{id}", [apigw.HttpMethod.GET, apigw.HttpMethod.DELETE]),
             ("/recipes/{id}/trace", [apigw.HttpMethod.GET]),
             ("/recipes/{id}/steps/{index}", [apigw.HttpMethod.PATCH]),
             ("/recipes/{id}/approve", [apigw.HttpMethod.POST]),

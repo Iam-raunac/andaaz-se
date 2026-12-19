@@ -34,7 +34,7 @@ def test_thoda_sa_ghee_is_rule_based_and_flagged():
     assert r.source == "rule" and r.rule_id == "R-SMALL-FAT"
     assert (r.amount_min, r.amount_max, r.unit) == (1, 2, "tbsp")
     assert r.needs_confirmation
-    assert "bada chammach" in r.display and r.display.startswith("lagbhag")
+    assert "tbsp" in r.display and r.display.startswith("about")
     assert r.metric == "15–30 ml"
 
 
@@ -66,7 +66,7 @@ def test_chutki_bhar_bare():
 
 def test_to_taste():
     r = q.resolve("namak swaad anusaar", "namak")
-    assert r.display.startswith("swaad anusaar") and r.needs_confirmation
+    assert r.display.startswith("to taste") and r.needs_confirmation
 
 
 def test_count_of_whole_spice():

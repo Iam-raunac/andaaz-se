@@ -9,13 +9,13 @@ export default function Quantity({ q, onSeek, compact }) {
       <span className={`chip ${src.cls}`} title={`${src.help}${q.rule_id ? ` · ${q.rule_id}` : ''}${q.explanation ? ` · ${q.explanation}` : ''}`}>
         {src.label}
       </span>
-      {q.needs_confirmation && <span className="chip bg-haldi text-masala">Confirm karo</span>}
+      {q.needs_confirmation && <span className="chip bg-haldi text-masala">Please confirm</span>}
       {!compact && q.evidence_quote && (
-        <span className="text-xs italic text-masala-soft" title="Transcript se exact shabd">“{q.evidence_quote}”</span>
+        <span className="text-xs italic text-masala-soft" title="The exact words from the transcript">“{q.evidence_quote}”</span>
       )}
       {!compact && onSeek && q.evidence_frame_t != null && (
         <button className="text-xs underline decoration-dotted" onClick={() => onSeek(q.evidence_frame_t)}>
-          frame dekho
+          see frame
         </button>
       )}
     </span>

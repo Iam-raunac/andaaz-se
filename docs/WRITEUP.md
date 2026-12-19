@@ -1,8 +1,8 @@
 # Andaaz Se - submission write-up (draft, edit before submitting)
 
-**Problem.** Indian family recipes live in a grandparent's "andaaz": "chaar log ke liye do glass chawal", "jitna ganda utni baar dhona", "do seeti ke baad gas band", "thoda sa ghee". A grandchild cooking alone in a hostel cannot follow that from memory, and a normal transcription loses everything that was shown but not said.
+**Problem.** Indian family recipes live in a home cook's "andaaz", whether it is Dadi's gajar ka halwa or Maa's rice: "chaar log ke liye do glass chawal", "jitna ganda utni baar dhona", "do seeti ke baad gas band", "thoda sa ghee" (with a hand gesture the microphone can't capture). A first-timer cooking alone in a hostel cannot follow that from memory, and a normal transcription loses everything that was shown but not said.
 
-**What we built.** A web app where you upload a home cooking video (Hindi/Hinglish) and get a step-by-step recipe card with a real video frame on every step, a "pehchaan" (how you know a step is done), and measures for vague amounts. Our demo is home pressure-cooker rice: 2 glass chawal for 4 people, washed about 4 times, 2 glass paani, gas off after 2 seeti; "do seeti" becomes a whistle counter in Cook Mode. Relative amounts other families use ("dugna paani", "ek ungli upar") are handled too: "dugna paani" after "do gilaas chawal" becomes 4 glass. The family reviews flagged steps ("Dadi se confirm karo") before the recipe is approved and shared. Cook Mode reads each step aloud and counts cooker whistles.
+**What we built.** A web app where you upload a home cooking video (Hindi/Hinglish) and get a step-by-step recipe card in clear English with a real video frame on every step, a "Done when" cue (what it should look like, e.g. "the wash water runs almost clear"), what was heard next to what was seen for every step, and measures for vague amounts. The cook's Hindi words stay only as quotes next to each amount. Our demo is the author's mother making pressure-cooker rice: 2 glass chawal for 4 people, washed about 4 times, 2 glass paani, gas off after 2 seeti; "do seeti" becomes a whistle counter in Cook Mode. Relative amounts other families use ("dugna paani", "ek ungli upar") are handled too: "dugna paani" after "do gilaas chawal" becomes 4 glass. The family reviews flagged steps ("Check with the cook") before the recipe is approved and shared, and any recipe can be deleted with its video. Cook Mode reads each step aloud and counts cooker whistles.
 
 **How it works on AWS.**
 - S3 upload triggers a Step Functions pipeline through EventBridge.
@@ -14,4 +14,4 @@
 
 **AI tools used.** Amazon Bedrock (Nova 2 Lite, Guardrails), Strands Agents SDK, Amazon Transcribe, Amazon Polly. Code written with the help of Claude Code (Anthropic).
 
-**What's next.** Bilingual cards (Devanagari + Roman), PDF/WhatsApp export, per-family custom rules ("dadi ka chammach = 12 ml").
+**What's next.** Bilingual cards (Devanagari + Roman), PDF/WhatsApp export, per-family custom rules ("Dadi ka chammach = 12 ml").

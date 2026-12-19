@@ -23,24 +23,25 @@ from fractions import Fraction
 
 # unit id -> (display singular Hinglish, display English, approx metric per unit, metric unit)
 UNITS: dict[str, tuple[str, str, float | None, str | None]] = {
-    "tsp": ("chhota chammach", "tsp", 5, "ml"),
-    "tbsp": ("bada chammach", "tbsp", 15, "ml"),
-    "spoon": ("chammach (ghar wala)", "household spoon", 10, "ml"),
-    "cup": ("cup (chai wala)", "tea cup", 150, "ml"),
+    # unit id -> (display shown on the card, short English, approx metric per unit, metric unit)
+    "tsp": ("tsp", "tsp", 5, "ml"),
+    "tbsp": ("tbsp", "tbsp", 15, "ml"),
+    "spoon": ("household spoon (chammach)", "household spoon", 10, "ml"),
+    "cup": ("tea cup", "tea cup", 150, "ml"),
     "glass": ("glass", "glass", 250, "ml"),
-    "katori": ("katori", "small bowl", 150, "ml"),
-    "handful": ("mutthi", "handful", None, None),
-    "pinch": ("chutki", "pinch", None, None),
+    "katori": ("katori (small bowl)", "small bowl", 150, "ml"),
+    "handful": ("handful (mutthi)", "handful", None, None),
+    "pinch": ("pinch (chutki)", "pinch", None, None),
     "piece": ("piece", "piece", None, None),
     "inch": ("inch", "inch", None, None),
-    "clove": ("kali", "clove", None, None),
-    "leaf": ("patta", "leaf", None, None),
+    "clove": ("clove (kali)", "clove", None, None),
+    "leaf": ("leaf", "leaf", None, None),
     # the classic rice/dal trick: water one finger-joint above the grain
-    "finger": ("ungli (chawal ke upar)", "finger-joint above the grain", None, None),
+    "finger": ("finger-joint of water above the rice (ek ungli)", "finger-joint above the grain", None, None),
     # "dugna paani": a multiple of the grain's own measure, resolved in verifier.py
-    "times": ("guna (chawal/dal ke naap ka)", "x the rice/dal measure", None, None),
-    "g": ("gram", "g", 1, "g"),
-    "kg": ("kilo", "kg", 1000, "g"),
+    "times": ("x the rice/dal measure", "x the rice/dal measure", None, None),
+    "g": ("g", "g", 1, "g"),
+    "kg": ("kg", "kg", 1000, "g"),
     "ml": ("ml", "ml", 1, "ml"),
     "l": ("litre", "litre", 1000, "ml"),
 }
@@ -326,14 +327,14 @@ def _fmt_range(lo: float, hi: float) -> str:
 
 def _decorate(result: QuantityResult) -> QuantityResult:
     if result.unit is None or result.amount_min is None:
-        result.display = result.display or "andaaz se"
+        result.display = result.display or "as needed (andaaz se)"
         result.display_en = result.display_en or "as needed"
         return result
     hi_name, en_name, per_unit, metric_unit = UNITS[result.unit]
     rng = _fmt_range(result.amount_min, result.amount_max or result.amount_min)
-    prefix = "lagbhag " if result.source != "spoken" else ""
+    prefix = "about " if result.source != "spoken" else ""
     result.display = f"{prefix}{rng} {hi_name}"
-    result.display_en = f"{'about ' if prefix else ''}{rng} {en_name}"
+    result.display_en = f"{prefix}{rng} {en_name}"
     if per_unit and metric_unit and result.unit not in ("g", "kg", "ml", "l"):
         lo = result.amount_min * per_unit
         hi = (result.amount_max or result.amount_min) * per_unit
@@ -447,7 +448,7 @@ def resolve(text: str | None, ingredient: str | None = None, visual_hint: str | 
             phrase, factor = ratio[0], float(ratio[1])
             return _decorate(QuantityResult(
                 amount_min=factor, amount_max=factor, unit="times", source="spoken",
-                rule_id="S-RATIO", explanation=f'Bola gaya: "{phrase}" (chawal/dal ke naap ka {_fmt_number(factor)} guna)',
+                rule_id="S-RATIO", explanation=f'Cook said "{phrase}" ({_fmt_number(factor)} x the rice/dal measure)',
                 needs_confirmation=False, matched_text=phrase, extras={"ratio": factor},
             ))
 
@@ -458,12 +459,12 @@ def resolve(text: str | None, ingredient: str | None = None, visual_hint: str | 
             res = QuantityResult(
                 amount_min=value, amount_max=value, unit=unit, source="spoken",
                 rule_id=f"S-EXPLICIT-{unit.upper()}",
-                explanation=f'Bola gaya: "{matched}"',
+                explanation=f'Cook said "{matched}"',
                 needs_confirmation=unit == "spoon",  # plain "chammach" is ambiguous (tsp or tbsp?)
                 matched_text=matched,
             )
             if unit == "spoon":
-                res.explanation += " (chhota ya bada chammach? confirm karo)"
+                res.explanation += " (teaspoon or tablespoon? please confirm)"
             return _decorate(res)
 
         count = _parse_count(norm, ingredient)
@@ -472,7 +473,7 @@ def resolve(text: str | None, ingredient: str | None = None, visual_hint: str | 
             unit = "inch" if category == "aromatic" else "piece"
             return _decorate(QuantityResult(
                 amount_min=value, amount_max=value, unit=unit, source="spoken",
-                rule_id=f"S-COUNT-{unit.upper()}", explanation=f'Bola gaya: "{matched}"',
+                rule_id=f"S-COUNT-{unit.upper()}", explanation=f'Cook said "{matched}"',
                 needs_confirmation=category == "aromatic", matched_text=matched,
             ))
 
@@ -483,11 +484,11 @@ def resolve(text: str | None, ingredient: str | None = None, visual_hint: str | 
     if hint and hint != "none":
         table = VISUAL_RULES[hint]
         lo, hi, unit = table.get(category, table["default"])
-        said = f' + bola "{vague[0]}"' if vague else ""
+        said = f' + cook said "{vague[0]}"' if vague else ""
         return _decorate(QuantityResult(
             amount_min=lo, amount_max=hi, unit=unit, source="visual",
             rule_id=f"V-{hint.upper()}-{category.upper()}",
-            explanation=f"Video frame mein dikha: {hint.replace('_', ' ')}{said} ({category})",
+            explanation=f"Seen in the video frame: {hint.replace('_', ' ')}{said} ({category})",
             needs_confirmation=True, matched_text=vague[0] if vague else None,
             extras={"vague_class": vague[1] if vague else None},
         ))
@@ -496,7 +497,7 @@ def resolve(text: str | None, ingredient: str | None = None, visual_hint: str | 
         phrase, unit = bare_unit
         return _decorate(QuantityResult(
             amount_min=1, amount_max=1, unit=unit, source="spoken",
-            rule_id=f"S-BARE-{unit.upper()}", explanation=f'Bola gaya: "{phrase}"',
+            rule_id=f"S-BARE-{unit.upper()}", explanation=f'Cook said "{phrase}"',
             needs_confirmation=unit == "handful", matched_text=phrase,
         ))
 
@@ -507,12 +508,12 @@ def resolve(text: str | None, ingredient: str | None = None, visual_hint: str | 
         res = QuantityResult(
             amount_min=lo, amount_max=hi, unit=unit, source="rule",
             rule_id=f"R-{vclass.upper()}-{category.upper()}",
-            explanation=f'"{phrase}" + {category} ka rule',
+            explanation=f'Cook said "{phrase}": fixed rule for {category}',
             needs_confirmation=True, matched_text=phrase, extras={"vague_class": vclass},
         )
         res = _decorate(res)
         if vclass == "to_taste":
-            res.display = f"swaad anusaar (shuru mein {res.display.replace('lagbhag ', '')})"
+            res.display = f"to taste (start with {res.display.replace('about ', '')})"
             res.display_en = f"to taste (start with {res.display_en.replace('about ', '')})"
         return res
 

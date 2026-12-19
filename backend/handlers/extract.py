@@ -136,9 +136,9 @@ def handler(event, _context):
         info = probe(ffmpeg, video)
         log.info("probe %s", info)
         if not info["has_video"]:
-            raise NoVideoStream("Is file mein video stream nahi hai")
+            raise NoVideoStream("This file has no video stream")
         if info["duration"] > config.MAX_VIDEO_SECONDS:
-            raise VideoTooLong(f"Video {info['duration']:.0f}s ka hai, limit {config.MAX_VIDEO_SECONDS:.0f}s hai")
+            raise VideoTooLong(f"The video is {info['duration']:.0f}s long; the limit is {config.MAX_VIDEO_SECONDS:.0f}s")
 
         audio_ok = False
         audio_key = keys.audio_key(recipe_id)

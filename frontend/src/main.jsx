@@ -29,9 +29,9 @@ loadConfig()
   .catch((err) => {
     root.render(
       <div style={{ padding: 32, fontFamily: 'sans-serif' }}>
-        <h2>config.json nahi mila</h2>
+        <h2>config.json not found</h2>
         <p>{String(err.message || err)}</p>
-        <p>Local chalane ke liye README ka "Frontend locally" section dekho.</p>
+        <p>To run locally, see the "Frontend locally" section of the README.</p>
       </div>,
     )
   })

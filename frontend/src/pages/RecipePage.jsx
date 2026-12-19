@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import PipelineProgress from '../components/PipelineProgress.jsx'
 import TracePanel from '../components/TracePanel.jsx'
 import { IngredientList, StepList, VideoPanel } from '../components/RecipeView.jsx'
@@ -15,6 +15,7 @@ export default function RecipePage() {
   const [showTrace, setShowTrace] = useState(false)
   const [shareUrl, setShareUrl] = useState(null)
   const video = useRef(null)
+  const nav = useNavigate()
 
   const load = useCallback(() => api.getRecipe(id).then(setItem).catch((e) => setError(e.message)), [id])
 
@@ -56,6 +57,19 @@ export default function RecipePage() {
     }
   }
 
+  async function remove() {
+    if (!window.confirm('Delete this recipe? The video, frames and share link are deleted too. This cannot be undone.')) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.deleteRecipe(id)
+      nav('/')
+    } catch (e) {
+      setError(e.message)
+      setBusy(false)
+    }
+  }
+
   async function share() {
     const { shareToken } = await api.share(id)
     const url = `${window.location.origin}/s/${shareToken}`
@@ -68,15 +82,19 @@ export default function RecipePage() {
   }
 
   if (error && !item) return <main className="mx-auto max-w-6xl p-6 text-mirchi">{error}</main>
-  if (!item) return <main className="mx-auto max-w-6xl p-6 text-masala-soft">Load ho raha hai...</main>
+  if (!item) return <main className="mx-auto max-w-6xl p-6 text-masala-soft">Loading...</main>
 
   const recipe = item.recipe
   const openFlags = recipe ? recipe.steps.reduce((n, s) => n + s.flags.filter((f) => !f.resolved).length, 0) : 0
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-      <Link to="/" className="text-sm underline">← Saari recipes</Link>
+      <Link to="/" className="text-sm underline">← All recipes</Link>
       {!recipe && <PipelineProgress item={item} />}
+      {!recipe && (item.status === 'FAILED' || item.status === 'UPLOAD_PENDING') && (
+        <button className="btn-ghost text-mirchi" disabled={busy} onClick={remove}>Delete this recipe</button>
+      )}
+      {!recipe && error && <div className="rounded-lg bg-mirchi/10 p-3 text-sm text-mirchi">{error}</div>}
 
       {recipe && (
         <>
@@ -84,30 +102,31 @@ export default function RecipePage() {
             <div>
               <h1 className="text-4xl font-bold">{recipe.title}</h1>
               <p className="text-lg text-masala-soft">{recipe.summary}</p>
-              {recipe.servings_hint && <p className="text-sm text-masala-soft">Kitne logon ke liye: “{recipe.servings_hint}”</p>}
+              {recipe.servings_hint && <p className="text-sm text-masala-soft">Serves: “{recipe.servings_hint}”</p>}
             </div>
             <div className="flex flex-wrap gap-2">
               {item.status === 'REVIEW' && (
-                <button className="btn-primary" disabled={busy || openFlags > 0} onClick={approve} title={openFlags ? 'Pehle peele steps confirm karo' : ''}>
-                  {openFlags > 0 ? `${openFlags} cheezein confirm baaki` : 'Recipe approve karo'}
+                <button className="btn-primary" disabled={busy || openFlags > 0} onClick={approve} title={openFlags ? 'Confirm the yellow steps first' : ''}>
+                  {openFlags > 0 ? `${openFlags} left to confirm` : 'Approve recipe'}
                 </button>
               )}
               {item.status === 'APPROVED' && <span className="chip bg-pudina/15 px-3 py-2 text-sm text-pudina">Approved</span>}
               <Link className="btn-haldi" to={`/r/${id}/cook`}>Cook Mode</Link>
-              {item.status === 'APPROVED' && <button className="btn-ghost" onClick={share}>Family ke saath share</button>}
-              <button className="btn-ghost" onClick={() => setShowTrace((v) => !v)}>{showTrace ? 'Saboot chhupao' : 'Kaise bana?'}</button>
+              {item.status === 'APPROVED' && <button className="btn-ghost" onClick={share}>Share with family</button>}
+              <button className="btn-ghost" onClick={() => setShowTrace((v) => !v)}>{showTrace ? 'Hide evidence' : 'How was this made?'}</button>
+              <button className="btn-ghost text-mirchi" disabled={busy} onClick={remove}>Delete</button>
             </div>
           </section>
           {shareUrl && (
             <div className="card flex flex-wrap items-center gap-2 p-3 text-sm">
-              Share link (copy ho gaya): <a className="break-all underline" href={shareUrl}>{shareUrl}</a>
+              Share link (copied): <a className="break-all underline" href={shareUrl}>{shareUrl}</a>
             </div>
           )}
           {error && <div className="rounded-lg bg-mirchi/10 p-3 text-sm text-mirchi">{error}</div>}
           {item.status === 'REVIEW' && openFlags > 0 && (
             <div className="rounded-xl bg-haldi/15 p-4">
-              <b>Review karo:</b> peele border wale steps mein AI ko pakka nahi tha (jaise "thoda sa" ka matlab). Frame dekho, dadi se poochho,
-              aur "Sahi hai" ya "Badlo" dabao. Sab confirm hone ke baad hi recipe approve hogi.
+              <b>Please review:</b> in the steps with a yellow border the AI was not sure (for example, how much "thoda sa" is). Look at the frame,
+              check with the cook, then press "Looks right" or "Edit". The recipe can be approved once every step is confirmed.
             </div>
           )}
           {showTrace && <TracePanel recipeId={id} recipe={recipe} onSeek={seek} />}

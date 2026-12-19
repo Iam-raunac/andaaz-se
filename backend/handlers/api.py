@@ -69,9 +69,9 @@ def _body(event: dict) -> dict:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise ApiError(400, "Body valid JSON nahi hai") from exc
+        raise ApiError(400, "Body is not valid JSON") from exc
     if not isinstance(data, dict):
-        raise ApiError(400, "Body ek JSON object hona chahiye")
+        raise ApiError(400, "Body must be a JSON object")
     return data
 
 
@@ -79,22 +79,22 @@ def _user(event: dict) -> str:
     claims = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
     sub = claims.get("sub")
     if not sub:
-        raise ApiError(401, "Login zaroori hai")
+        raise ApiError(401, "Please log in")
     return sub
 
 
 def _load(recipe_id: str, owner: str | None) -> dict:
     if not ID_RE.match(recipe_id or ""):
-        raise ApiError(400, "Galat recipe id")
+        raise ApiError(400, "Wrong recipe id")
     item = table().get_item(Key={"recipeId": recipe_id}).get("Item")
     if not item or (owner is not None and item.get("ownerId") != owner):
-        raise ApiError(404, "Recipe nahi mili")
+        raise ApiError(404, "Recipe not found")
     return item
 
 
 def _recipe(item: dict) -> Recipe:
     if not item.get("recipeJson"):
-        raise ApiError(409, "Recipe abhi ban rahi hai")
+        raise ApiError(409, "The recipe is still being made")
     return Recipe.model_validate_json(item["recipeJson"])
 
 
@@ -125,7 +125,7 @@ def _save_recipe(item: dict, recipe: Recipe, extra: dict | None = None) -> int:
         )
     except ClientError as exc:
         if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            raise ApiError(409, "Recipe kisi aur ne badal di, page refresh karo") from exc
+            raise ApiError(409, "Someone else changed this recipe. Refresh the page.") from exc
         raise
     put_json(keys.recipe_key(item["recipeId"]), recipe.model_dump())
     return old_version + 1
@@ -186,10 +186,10 @@ def create_recipe(event: dict) -> dict:
     content_type = str(body.get("contentType", "video/mp4")).lower()
     ext = keys.ALLOWED_VIDEO_TYPES.get(content_type)
     if not ext:
-        raise ApiError(400, f"Yeh video type nahi chalega: {content_type}. MP4 ya MOV bhejo.")
+        raise ApiError(400, f"This video type is not supported: {content_type}. Please upload MP4 or MOV.")
     size = int(body.get("size") or 0)
     if size > MAX_UPLOAD_BYTES:
-        raise ApiError(400, "Video 500 MB se chhota hona chahiye")
+        raise ApiError(400, "The video must be smaller than 500 MB")
 
     since = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     recent = table().query(
@@ -198,7 +198,7 @@ def create_recipe(event: dict) -> dict:
         Select="COUNT",
     )["Count"]
     if recent >= DAILY_LIMIT:
-        raise ApiError(429, f"Aaj ke liye {DAILY_LIMIT} videos ho gaye, kal try karo")
+        raise ApiError(429, f"You have reached today's limit of {DAILY_LIMIT} videos. Try again tomorrow.")
 
     recipe_id = str(uuid.uuid4())
     video_key = keys.upload_key(owner, recipe_id, ext)
@@ -264,7 +264,7 @@ def edit_step(event: dict, recipe_id: str, step_index: str) -> dict:
     owner = _user(event)
     item = _load(recipe_id, owner)
     if item.get("status") not in ("REVIEW", "APPROVED"):
-        raise ApiError(409, "Abhi edit nahi ho sakta")
+        raise ApiError(409, "This recipe cannot be edited right now")
     try:
         edit = StepEdit.model_validate(_body(event))
     except ValidationError as exc:
@@ -274,7 +274,7 @@ def edit_step(event: dict, recipe_id: str, step_index: str) -> dict:
         idx = int(step_index)
         step = recipe.steps[idx]
     except (ValueError, IndexError) as exc:
-        raise ApiError(404, "Step nahi mila") from exc
+        raise ApiError(404, "Step not found") from exc
 
     before = step.model_dump()
     changed = False
@@ -285,7 +285,7 @@ def edit_step(event: dict, recipe_id: str, step_index: str) -> dict:
             changed = True
     for add_edit in edit.additions:
         if add_edit.index < 0 or add_edit.index >= len(step.additions):
-            raise ApiError(400, "Ingredient index galat hai")
+            raise ApiError(400, "Wrong ingredient index")
         add = step.additions[add_edit.index]
         if add_edit.ingredient:
             add.ingredient = add_edit.ingredient.strip()
@@ -330,11 +330,11 @@ def edit_step(event: dict, recipe_id: str, step_index: str) -> dict:
 def approve(event: dict, recipe_id: str) -> dict:
     item = _load(recipe_id, _user(event))
     if item.get("status") != "REVIEW":
-        raise ApiError(409, f"Status {item.get('status')} mein approve nahi ho sakta")
+        raise ApiError(409, f"A recipe in status {item.get('status')} cannot be approved")
     recipe = _recipe(item)
     pending = [s.index + 1 for s in recipe.steps if s.open_flags]
     if pending:
-        raise ApiError(409, f"Pehle yeh steps confirm karo: {', '.join(map(str, pending))}")
+        raise ApiError(409, f"Confirm these steps first: {', '.join(map(str, pending))}")
     _save_recipe(item, recipe, {"status": "APPROVED", "approvedAt": now_iso()})
     item = _load(recipe_id, None)
     return respond(200, _public_recipe(item, include_private=True))
@@ -350,12 +350,12 @@ def _speak(item: dict, body: dict) -> dict:
     try:
         step = recipe.steps[int(body.get("step", 0))]
     except (ValueError, IndexError) as exc:
-        raise ApiError(404, "Step nahi mila") from exc
+        raise ApiError(404, "Step not found") from exc
     parts = [f"Step {step.index + 1}. {step.title}.", step.instruction]
     for add in step.additions:
         parts.append(f"{add.ingredient}: {add.quantity.display}.")
     if step.cue:
-        parts.append(f"Pehchaan: {step.cue}")
+        parts.append(f"You know it is done when: {step.cue}")
     text = " ".join(parts)[:2500]
     digest = hashlib.sha256(f"{config.POLLY_VOICE}|{config.POLLY_LANGUAGE}|{text}".encode()).hexdigest()[:16]
     key = keys.tts_key(item["recipeId"], step.index, digest)
@@ -374,7 +374,7 @@ def _speak(item: dict, body: dict) -> dict:
 def share(event: dict, recipe_id: str) -> dict:
     item = _load(recipe_id, _user(event))
     if item.get("status") != "APPROVED":
-        raise ApiError(409, "Pehle recipe approve karo, phir share")
+        raise ApiError(409, "Approve the recipe before sharing it")
     token = item.get("shareToken") or secrets.token_urlsafe(12)
     table().update_item(
         Key={"recipeId": recipe_id},
@@ -384,12 +384,33 @@ def share(event: dict, recipe_id: str) -> dict:
     return respond(200, {"shareToken": token})
 
 
+BUSY_STATUSES = {"EXTRACTING", "ANALYSING", "WRITING"}
+
+
+def delete_recipe(event: dict, recipe_id: str) -> dict:
+    """Delete a recipe and everything stored for it: the video, frames, transcript, audio and the share link."""
+    owner = _user(event)
+    item = _load(recipe_id, owner)
+    if item.get("status") in BUSY_STATUSES:
+        raise ApiError(409, "The recipe is still being made. Delete it once it has finished.")
+    s3 = client("s3")
+    prefixes = [f"uploads/{owner}/{recipe_id}/", f"work/{recipe_id}/", f"tts/{recipe_id}/"]
+    doomed = [{"Key": keys.recipe_key(recipe_id)}]
+    for prefix in prefixes:
+        for page in s3.get_paginator("list_objects_v2").paginate(Bucket=config.BUCKET, Prefix=prefix):
+            doomed.extend({"Key": o["Key"]} for o in page.get("Contents", []))
+    for i in range(0, len(doomed), 1000):
+        s3.delete_objects(Bucket=config.BUCKET, Delete={"Objects": doomed[i:i + 1000], "Quiet": True})
+    table().delete_item(Key={"recipeId": recipe_id})
+    return respond(200, {"deleted": recipe_id, "objects": len(doomed)})
+
+
 def _by_token(token: str) -> dict:
     if not re.match(r"^[A-Za-z0-9_-]{8,40}$", token or ""):
-        raise ApiError(404, "Link galat hai")
+        raise ApiError(404, "This link is not valid")
     items = table().query(IndexName="byShareToken", KeyConditionExpression=Key("shareToken").eq(token), Limit=1)["Items"]
     if not items or items[0].get("status") != "APPROVED":
-        raise ApiError(404, "Recipe nahi mili")
+        raise ApiError(404, "Recipe not found")
     return _load(items[0]["recipeId"], None)
 
 
@@ -409,6 +430,7 @@ ROUTES = [
     ("GET", re.compile(r"^/recipes$"), list_recipes),
     ("POST", re.compile(r"^/recipes$"), create_recipe),
     ("GET", re.compile(r"^/recipes/([^/]+)$"), get_recipe),
+    ("DELETE", re.compile(r"^/recipes/([^/]+)$"), delete_recipe),
     ("GET", re.compile(r"^/recipes/([^/]+)/trace$"), get_trace),
     ("PATCH", re.compile(r"^/recipes/([^/]+)/steps/(\d+)$"), edit_step),
     ("POST", re.compile(r"^/recipes/([^/]+)/approve$"), approve),
@@ -429,11 +451,11 @@ def handler(event, _context):
             match = pattern.match(path)
             if match and m == method:
                 return fn(event, *match.groups())
-        raise ApiError(404, "Route nahi mila")
+        raise ApiError(404, "Route not found")
     except ApiError as exc:
         return respond(exc.status, {"error": exc.message})
     except Exception:
         log.exception("unhandled error on %s %s", method, path)
-        return respond(500, {"error": "Kuch gadbad ho gayi, thodi der baad try karo"})
+        return respond(500, {"error": "Something went wrong. Please try again in a minute."})
     finally:
         log.info("%s %s %.0fms", method, path, (time.time() - started) * 1000)

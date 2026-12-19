@@ -14,7 +14,7 @@ function Protected({ children }) {
         Header: () => (
           <div className="pb-4 pt-10 text-center">
             <h1 className="text-4xl font-bold text-masala">Andaaz Se</h1>
-            <p className="text-masala-soft">Dadi ka andaaz, ab recipe mein</p>
+            <p className="text-masala-soft">Ghar ka andaaz, ab recipe mein</p>
           </div>
         ),
       }}
@@ -38,7 +38,7 @@ export default function App() {
         <Route path="/r/:id/cook" element={<Protected><CookPage /></Protected>} />
         <Route path="/s/:token" element={<><Header /><SharedPage /></>} />
         <Route path="/s/:token/cook" element={<CookPage shared />} />
-        <Route path="*" element={<div className="p-10 text-center">Page nahi mila. <Link className="underline" to="/">Ghar chalo</Link></div>} />
+        <Route path="*" element={<div className="p-10 text-center">Page not found. <Link className="underline" to="/">Go home</Link></div>} />
       </Routes>
     </BrowserRouter>
   )

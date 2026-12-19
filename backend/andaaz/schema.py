@@ -72,7 +72,7 @@ class FrameObservation(BaseModel):
 
 
 class AdditionDraft(BaseModel):
-    ingredient: str = Field(description="Ingredient name in simple Hinglish with English in brackets, e.g. 'Chawal (rice)'")
+    ingredient: str = Field(description="Ingredient name in English with the Hindi name in brackets, e.g. 'Rice (chawal)'")
     phrase_heard: str | None = Field(
         default=None,
         description="EXACT words copied from the transcript that describe the amount (e.g. 'थोड़ा सा घी', 'दो गिलास चावल' or 'chawal se dugna paani'). "
@@ -86,11 +86,11 @@ class AdditionDraft(BaseModel):
 
 
 class StepDraft(BaseModel):
-    title: str = Field(description="2-5 word title in Hinglish, e.g. 'Paani ubaalo'")
-    instruction: str = Field(description="One or two short sentences in simple Hinglish a first-time cook can follow")
+    title: str = Field(description="2-5 word title in English, e.g. 'Wash the rice'")
+    instruction: str = Field(description="One or two short sentences in simple English a first-time cook can follow")
     cue: str | None = Field(
         default=None,
-        description="How to know this step is done, from what was said or seen (colour, smell, bubbles, texture). null if unknown.",
+        description="How to know this step is done, in English, from what was said or seen (how it looks, sounds or smells, e.g. 'the wash water runs almost clear'). null if unknown.",
     )
     start_t: float = Field(description="Step start, seconds")
     end_t: float = Field(description="Step end, seconds")
@@ -101,8 +101,8 @@ class StepDraft(BaseModel):
 
 
 class RecipeDraft(BaseModel):
-    title: str = Field(description="Dish name in Hinglish, e.g. 'Cooker wale chawal'")
-    summary: str = Field(description="One-line description in simple Hinglish")
+    title: str = Field(description="Dish name in English with the home name in brackets, e.g. 'Pressure Cooker Rice (cooker wale chawal)'")
+    summary: str = Field(description="One-line description in simple English")
     servings_phrase: str | None = Field(default=None, description="EXACT transcript words about servings, or null")
     steps: list[StepDraft] = Field(min_length=1)
 
@@ -153,6 +153,8 @@ class Step(BaseModel):
     flame: Flame = "unknown"
     duration_hint: str | None = None
     whistles: int | None = Field(default=None, description="Pressure-cooker whistles counted from the cook's words ('teen seeti')")
+    heard: list[dict] = Field(default_factory=list, description="Transcript lines said during this step: [{t, text}]")
+    seen: dict | None = Field(default=None, description="What the vision model saw in the step's frame: {t, text}")
     additions: list[Addition] = Field(default_factory=list)
     flags: list[Flag] = Field(default_factory=list)
     confirmed: bool = False

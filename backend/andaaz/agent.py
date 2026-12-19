@@ -21,7 +21,7 @@ from .transcript import fmt_t, to_prompt_lines, window
 log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """You are "Andaaz Se", an assistant that writes down a family recipe from a home cooking video, \
-so that a grandchild cooking alone in a hostel can follow it.
+so that a first-timer cooking alone (say, a grandchild in a hostel) can follow it.
 
 You get two timelines of the SAME video:
   SAID: what the cook said (Amazon Transcribe, Hindi/Hinglish, often Devanagari script, may have errors),
@@ -32,18 +32,21 @@ Your job: merge them into clear, ordered cooking steps.
 Rules you must follow:
 1. One step = one thing the cook does (e.g. measure rice, wash rice, add water, close the cooker, wait for whistles, \
 let the pressure go, open and serve). Keep the video order.
-2. Write title, instruction and cue in simple Hinglish (Roman script), short sentences, like a friend explaining.
+2. Write title, summary, instruction and cue in simple, clear ENGLISH, short sentences, like a friend explaining. \
+Name ingredients in English with the Hindi name in brackets, e.g. "Rice (chawal)", "Water (paani)". \
+Keep the cook's own Hindi words only where they are the point, in quotes (e.g. wash until the water is clear, "jitna ganda utni baar").
 3. QUANTITIES: you must NEVER write a number or amount yourself. For each ingredient added in a step, fill an \
 "addition" with:
      - phrase_heard: the EXACT words from SAID about the amount (copy them character by character, in the original script), \
 or null if nothing was said about the amount;
      - visual_hint + hint_frame_t: the hand_quantity_hint value from a SAW frame inside the step, or null.
    Use the normalise_quantity tool to check what the rules will make of a phrase. Do not put amounts in the instruction text.
-4. cue = how the cook knows the step is done (colour, bubbles, smell, texture, time). Take it from SAID or SAW only. \
-If neither shows it, use null.
+4. cue = how the cook knows the step is done: what it LOOKS, sounds or smells like (e.g. "the wash water runs almost clear", \
+"water sits just above the rice", "the cooker whistles", "grains are soft and separate"). Take it from SAID or SAW only. \
+Prefer what SAW shows, because that is what a first-timer can check with their own eyes. If neither shows it, use null.
 5. evidence_frame_t = the t of the single SAW frame that best shows the step.
 6. If SAID and SAW disagree (e.g. the cook says dal but the frame shows rice), or the frames are too blurry to know, \
-call flag_uncertain for that step with a short Hinglish reason. Flag rather than guess.
+call flag_uncertain for that step with a short English reason. Flag rather than guess.
 7. duration_phrase / servings_phrase: EXACT words from SAID, or null. In a pressure cooker time is counted in whistles \
 ("teen seeti aane do", "do सीटी"): copy those words into duration_phrase of the step where the cooker is on the flame.
    Water for rice/dal is often said relative to the grain ("chawal se dugna paani", "ek ungli upar tak paani"): \
@@ -70,27 +73,27 @@ class AgentSession:
     # -- tool bodies (plain methods, unit-testable without an LLM) ------------
     def get_transcript(self, start_seconds: float, end_seconds: float) -> str:
         lines = to_prompt_lines(window(self.segments, start_seconds, end_seconds))
-        out = "\n".join(lines) or "(kuch nahi bola gaya is window mein)"
+        out = "\n".join(lines) or "(nothing was said in this window)"
         self.record("get_transcript", {"start": start_seconds, "end": end_seconds}, out)
         return out
 
     def get_frames(self, start_seconds: float, end_seconds: float) -> str:
         sel = [f for f in self.frames if start_seconds <= f.t <= end_seconds]
-        out = "\n".join(frame_line(f) for f in sel) or "(is window mein koi frame nahi)"
+        out = "\n".join(frame_line(f) for f in sel) or "(no frames in this window)"
         self.record("get_frames", {"start": start_seconds, "end": end_seconds}, out)
         return out
 
     def find_said(self, words: str) -> str:
         norm = quantity_rules.normalise_text(words)
         hits = [s for s in self.segments if norm and norm in quantity_rules.normalise_text(s.text)]
-        out = "\n".join(to_prompt_lines(hits)) or f'"{words}" exactly kahin nahi mila. Spelling transcript se copy karo.'
+        out = "\n".join(to_prompt_lines(hits)) or f'"{words}" was not found word for word. Copy the spelling from the transcript.'
         self.record("find_said", {"words": words}, out)
         return out
 
     def normalise_quantity(self, phrase: str | None, ingredient: str, visual_hint: str | None = None) -> str:
         res = quantity_rules.resolve(phrase, ingredient, visual_hint)
         out = json.dumps(
-            {"result": None, "note": "Koi rule match nahi hua; phrase_heard null rakho aur step flag karo."}
+            {"result": None, "note": "No rule matched; set phrase_heard to null and flag the step."}
             if res is None
             else {"display": res.display, "source": res.source, "rule_id": res.rule_id, "needs_confirmation": res.needs_confirmation},
             ensure_ascii=False,
@@ -102,7 +105,7 @@ class AgentSession:
         idx = max(0, int(step_number) - 1)
         self.flags.setdefault(idx, []).append({"reason": reason[:300], "frame_t": frame_t})
         self.record("flag_uncertain", {"step_number": step_number, "reason": reason, "frame_t": frame_t}, "flagged")
-        return f"Step {step_number} flag ho gaya: {reason}"
+        return f"Step {step_number} flagged: {reason}"
 
 
 def frame_line(f: FrameObservation) -> str:
@@ -122,7 +125,7 @@ def frame_line(f: FrameObservation) -> str:
 
 
 def build_prompt(session: AgentSession) -> str:
-    said = "\n".join(to_prompt_lines(session.segments)) or "(audio mein koi bolna nahi mila: sirf SAW se steps banao, aur har quantity flag hogi)"
+    said = "\n".join(to_prompt_lines(session.segments)) or "(no speech found in the audio: write the steps from SAW only; every quantity will be flagged)"
     saw = "\n".join(frame_line(f) for f in session.frames)
     return (
         f"Video length: {session.duration:.1f} seconds ({fmt_t(session.duration)}).\n\n"

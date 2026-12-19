@@ -29,10 +29,10 @@ export default function Uploader() {
   async function pick(f) {
     setError(null)
     if (!f) return
-    if (!f.type.startsWith('video/')) return setError('Yeh video file nahi hai')
-    if (f.size > 500 * 1024 * 1024) return setError('Video 500 MB se chhota hona chahiye')
+    if (!f.type.startsWith('video/')) return setError('This is not a video file')
+    if (f.size > 500 * 1024 * 1024) return setError('The video must be smaller than 500 MB')
     const d = await readDuration(f)
-    if (d && d > MAX_SECONDS) return setError(`Video ${Math.round(d / 60)} minute ka hai. 7 minute se chhota rakho.`)
+    if (d && d > MAX_SECONDS) return setError(`The video is ${Math.round(d / 60)} minutes long. Keep it under 7 minutes.`)
     setFile(f)
     setDuration(d)
   }
@@ -52,9 +52,9 @@ export default function Uploader() {
 
   return (
     <div className="card p-6">
-      <h2 className="text-2xl font-bold">Naya video daalo</h2>
+      <h2 className="text-2xl font-bold">Upload a cooking video</h2>
       <p className="mb-4 text-masala-soft">
-        Ghar mein koi bhi dish banate hue phone se record karo, Hinglish mein bolte hue. 7 minute tak.
+        Record anyone at home cooking a dish on a phone, talking in Hindi or Hinglish as they cook. Up to 7 minutes.
       </p>
       <div
         onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
@@ -63,9 +63,9 @@ export default function Uploader() {
         onClick={() => input.current?.click()}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition ${drag ? 'border-haldi bg-haldi/10' : 'border-masala/20 hover:border-haldi'}`}
       >
-        <div className="text-lg font-semibold">{file ? file.name : 'Video yahan chhodo ya click karo'}</div>
+        <div className="text-lg font-semibold">{file ? file.name : 'Drop the video here or click to choose'}</div>
         <div className="text-sm text-masala-soft">
-          {file ? `${(file.size / 1048576).toFixed(1)} MB${duration ? ` · ${Math.floor(duration / 60)}:${String(Math.round(duration % 60)).padStart(2, '0')} min` : ''}` : 'MP4 ya MOV (iPhone), max 500 MB'}
+          {file ? `${(file.size / 1048576).toFixed(1)} MB${duration ? ` · ${Math.floor(duration / 60)}:${String(Math.round(duration % 60)).padStart(2, '0')} min` : ''}` : 'MP4 or MOV (iPhone), max 500 MB'}
         </div>
         <input ref={input} type="file" accept="video/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       </div>
@@ -79,7 +79,7 @@ export default function Uploader() {
       )}
       {error && <div className="mt-3 rounded-lg bg-mirchi/10 px-3 py-2 text-sm text-mirchi">{error}</div>}
       <button className="btn-primary mt-4 w-full" disabled={!file || progress !== null} onClick={start}>
-        Recipe banao
+        Make the recipe
       </button>
     </div>
   )

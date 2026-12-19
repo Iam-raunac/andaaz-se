@@ -6,7 +6,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   if (auth) {
     const session = await fetchAuthSession()
     const token = session.tokens?.idToken?.toString()
-    if (!token) throw new Error('Login dobara karo')
+    if (!token) throw new Error('Please log in again')
     headers.authorization = `Bearer ${token}`
   }
   const res = await fetch(`${config().apiUrl}${path}`, {
@@ -32,6 +32,7 @@ export const api = {
   listRecipes: () => request('/recipes'),
   createRecipe: (file) => request('/recipes', { method: 'POST', body: { contentType: file.type || 'video/mp4', fileName: file.name, size: file.size } }),
   getRecipe: (id) => request(`/recipes/${id}`),
+  deleteRecipe: (id) => request(`/recipes/${id}`, { method: 'DELETE' }),
   getTrace: (id) => request(`/recipes/${id}/trace`),
   editStep: (id, index, edit) => request(`/recipes/${id}/steps/${index}`, { method: 'PATCH', body: edit }),
   approve: (id) => request(`/recipes/${id}/approve`, { method: 'POST', body: {} }),

@@ -39,22 +39,22 @@ def rice_frames():
 
 def rice_draft(water_phrase="दो गिलास पानी"):
     return RecipeDraft(**{
-        "title": "Cooker wale chawal",
-        "summary": "Pressure cooker mein khile khile chawal",
+        "title": "Pressure Cooker Rice (cooker wale chawal)",
+        "summary": "Fluffy home-style rice in a pressure cooker",
         "servings_phrase": "चार लोगों के लिए",
         "steps": [
-            {"title": "Chawal naapo", "instruction": "Steel ke glass se chawal naap ke cooker mein daalo.", "cue": None,
+            {"title": "Measure the rice", "instruction": "Measure the rice with a steel glass and put it in the cooker.", "cue": None,
              "start_t": 0, "end_t": 20, "evidence_frame_t": 4,
-             "additions": [{"ingredient": "Chawal (rice)", "phrase_heard": "दो गिलास चावल", "visual_hint": "glass_full", "hint_frame_t": 4}]},
-            {"title": "Chawal dho lo", "instruction": "Nal ke neeche chawal dho lo, lagbhag 4 baar.", "cue": "Dhone ka paani saaf hone lage",
+             "additions": [{"ingredient": "Rice (chawal)", "phrase_heard": "दो गिलास चावल", "visual_hint": "glass_full", "hint_frame_t": 4}]},
+            {"title": "Wash the rice", "instruction": "Wash the rice under the tap, about 4 times (\"jitna ganda utni baar\").", "cue": "The wash water runs almost clear",
              "start_t": 24, "end_t": 36, "evidence_frame_t": 30, "additions": []},
-            {"title": "Paani daalo", "instruction": "Dhule chawal mein paani daalo.", "cue": None,
+            {"title": "Add water", "instruction": "Add water to the washed rice.", "cue": None,
              "start_t": 38, "end_t": 58, "evidence_frame_t": 44,
-             "additions": [{"ingredient": "Paani (water)", "phrase_heard": water_phrase, "visual_hint": "glass_full", "hint_frame_t": 44}]},
-            {"title": "Seeti lagao", "instruction": "Dhakkan band karke cooker ko gas pe rakho.", "cue": "Doosri seeti baje toh gas band",
+             "additions": [{"ingredient": "Water (paani)", "phrase_heard": water_phrase, "visual_hint": "glass_full", "hint_frame_t": 44}]},
+            {"title": "Cook for 2 whistles", "instruction": "Close the lid and put the cooker on the gas.", "cue": "Turn the gas off after the second whistle",
              "start_t": 59, "end_t": 130, "evidence_frame_t": 76, "flame": "medium",
              "duration_phrase": "दो सीटी लगने के बाद गैस बंद", "additions": []},
-            {"title": "Cooker kholo", "instruction": "Pressure apne aap nikalne do, phir kholo.", "cue": "Chawal khile khile ho",
+            {"title": "Open the cooker", "instruction": "Let the pressure drop by itself, then open.", "cue": "Grains are soft and separate",
              "start_t": 138, "end_t": 160, "evidence_frame_t": 144, "additions": []},
         ],
     })
@@ -94,8 +94,11 @@ def test_rice_recipe_end_to_end():
     assert (water.amount_min, water.unit, water.source) == (2, "glass", "spoken") and not water.needs_confirmation
     assert water.evidence_quote == "अब दो गिलास पानी डालो"
     assert r.steps[3].whistles == 2 and r.steps[3].duration_hint == "ढक्कन लगा के दो सीटी लगने के बाद गैस बंद कर देना"
+    # every step shows what was heard next to what was seen
+    assert r.steps[2].heard[0]["text"] == "अब दो गिलास पानी डालो" and r.steps[2].seen["text"] == "pouring water from steel glass"
+    assert r.steps[2].seen["t"] == 44 and r.steps[2].heard[0]["t"] == 40
     assert r.servings_hint == "चार लोगों के लिए दो गिलास चावल"
-    assert [i.ingredient for i in r.ingredients] == ["Chawal (rice)", "Paani (water)"]
+    assert [i.ingredient for i in r.ingredients] == ["Rice (chawal)", "Water (paani)"]
 
 
 def _segments_with(water_line):

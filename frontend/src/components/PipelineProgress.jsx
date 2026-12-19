@@ -2,12 +2,12 @@ import { parseError } from '../lib/format.js'
 
 // Stages of the Step Functions pipeline, shown live while the recipe is being made.
 const STAGES = [
-  { key: 'upload', title: 'Upload', sub: 'Video S3 mein' },
-  { key: 'extract', title: 'Video todna', sub: 'Audio + saaf frames (Lambda, ffmpeg)' },
-  { key: 'listen', title: 'Sunna', sub: 'Amazon Transcribe, Hindi (hi-IN)' },
-  { key: 'watch', title: 'Dekhna', sub: 'Nova 2 Lite on Bedrock, har frame' },
-  { key: 'write', title: 'Jodna', sub: 'Strands Agent + rules + Guardrail' },
-  { key: 'review', title: 'Aapka review', sub: 'Dadi se confirm karo' },
+  { key: 'upload', title: 'Upload', sub: 'Video goes to S3' },
+  { key: 'extract', title: 'Split', sub: 'Audio + sharpest frames (Lambda, ffmpeg)' },
+  { key: 'listen', title: 'Listen', sub: 'Amazon Transcribe, Hindi (hi-IN)' },
+  { key: 'watch', title: 'Watch', sub: 'Nova 2 Lite on Bedrock, every frame' },
+  { key: 'write', title: 'Line up', sub: 'Strands Agent matches what was said to what was seen' },
+  { key: 'review', title: 'Your review', sub: 'Check unsure amounts with the cook' },
 ]
 
 function stageState(item, key) {
@@ -42,7 +42,7 @@ export default function PipelineProgress({ item }) {
   return (
     <div className="card p-5">
       <h2 className="mb-4 text-xl font-bold">
-        {item.status === 'FAILED' ? 'Kuch gadbad ho gayi' : 'Recipe ban rahi hai...'}
+        {item.status === 'FAILED' ? 'Something went wrong' : 'Making your recipe...'}
       </h2>
       <ol className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {STAGES.map((st, i) => {
@@ -62,11 +62,11 @@ export default function PipelineProgress({ item }) {
       </ol>
       {item.status === 'FAILED' && (
         <div className="mt-4 rounded-lg bg-mirchi/10 p-3 text-sm text-mirchi">
-          {parseError(item.error) || 'Pipeline fail ho gayi. Step Functions console mein execution dekho.'}
+          {parseError(item.error) || 'The pipeline failed. Check the execution in the Step Functions console.'}
         </div>
       )}
       {item.status === 'UPLOAD_PENDING' && (
-        <p className="mt-3 text-sm text-masala-soft">Agar upload beech mein ruk gaya tha, to wapas jaa ke dobara video daalo.</p>
+        <p className="mt-3 text-sm text-masala-soft">If the upload stopped halfway, go back and upload the video again.</p>
       )}
     </div>
   )

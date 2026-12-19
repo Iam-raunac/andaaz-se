@@ -94,7 +94,7 @@ def test_review_edit_approve_share_flow(aws):
 
     # cannot approve with open flags
     status, body = call(aws, "POST", f"/recipes/{rid}/approve")
-    assert status == 409 and "confirm" in body["error"]
+    assert status == 409 and "confirm" in body["error"].lower()
 
     # confirm every flagged step, editing the ginger amount on step 2
     for step in recipe.steps:
@@ -130,3 +130,33 @@ def test_bad_edit_is_rejected(aws):
 def test_rules_public(aws):
     status, body = call(aws, "GET", "/rules", sub=None)
     assert status == 200 and any(r["rule_id"] == "R-SMALL-FAT" for r in body["rules"])
+
+
+def test_delete_recipe(aws):
+    from andaaz import keys
+    from andaaz.storage import client
+
+    _, body = call(aws, "POST", "/recipes", {"contentType": "video/mp4", "fileName": "chawal.mp4", "size": 1000})
+    rid = body["recipeId"]
+    make_review_recipe(aws, rid)
+    s3 = client("s3")
+    s3.put_object(Bucket=BUCKET, Key=f"uploads/{OWNER}/{rid}/video.mp4", Body=b"v")
+    s3.put_object(Bucket=BUCKET, Key=keys.recipe_key(rid), Body=b"{}")
+    # someone else cannot delete it
+    assert call(aws, "DELETE", f"/recipes/{rid}", sub="someone-else")[0] == 404
+    status, body = call(aws, "DELETE", f"/recipes/{rid}")
+    assert status == 200 and body["deleted"] == rid
+    assert call(aws, "GET", f"/recipes/{rid}")[0] == 404
+    left = s3.list_objects_v2(Bucket=BUCKET).get("Contents", [])
+    assert not [o["Key"] for o in left if rid in o["Key"]]
+    _, listing = call(aws, "GET", "/recipes")
+    assert all(r["recipeId"] != rid for r in listing["recipes"])
+
+
+def test_delete_blocked_while_processing(aws):
+    from andaaz.storage import set_status
+
+    _, body = call(aws, "POST", "/recipes", {"contentType": "video/mp4"})
+    rid = body["recipeId"]
+    set_status(rid, "ANALYSING")
+    assert call(aws, "DELETE", f"/recipes/{rid}")[0] == 409

@@ -14,7 +14,7 @@ AndaazStack(
         # us-east-1: Nova 2 Lite (US cross-region profile), Transcribe hi-IN, Polly Kajal, Strands all work here
         region=os.environ.get("CDK_DEFAULT_REGION", "us-east-1"),
     ),
-    description="Andaaz Se: dadi ke cooking video se step-by-step recipe (Transcribe + Nova 2 Lite + Strands Agent)",
+    description="Andaaz Se: home cooking video to step-by-step recipe (Transcribe + Nova 2 Lite + Strands Agent)",
 )
 cdk.Tags.of(app).add("project", "andaaz-se")
 app.synth()

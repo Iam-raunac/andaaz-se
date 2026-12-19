@@ -5,7 +5,7 @@ import Quantity from './Quantity.jsx'
 export function IngredientList({ recipe, onSeek }) {
   return (
     <section className="card p-5">
-      <h2 className="mb-3 text-xl font-bold">Saamaan</h2>
+      <h2 className="mb-3 text-xl font-bold">Ingredients</h2>
       <ul className="space-y-2">
         {recipe.ingredients.map((ing, i) => (
           <li key={i} className="border-b border-masala/5 pb-2 last:border-0">
