@@ -1,0 +1,6 @@
+# boto3 is NOT bundled here: the Lambda runtime's boto3 is enough for S3/DynamoDB,
+# and the ffmpeg binary is big (~170 MB) so we keep the bundle under Lambda's 250 MB limit.
+pydantic>=2.9,<3
+pillow>=11.0
+# static ffmpeg binary for Linux, shipped inside the wheel (no Docker, no layer)
+imageio-ffmpeg>=0.6.0

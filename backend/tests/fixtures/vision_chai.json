@@ -1,0 +1,11 @@
+[
+ {"t": 0, "key": "work/r/frames/0000.jpg", "ingredient": null, "action": "empty saucepan on stove", "vessel": "steel saucepan", "flame": "off", "hand_quantity_hint": "none", "confidence": 0.8},
+ {"t": 6, "key": "work/r/frames/0003.jpg", "ingredient": "paani (water)", "action": "pouring water from cup into pan", "vessel": "cup", "flame": "medium", "hand_quantity_hint": "cup_full", "confidence": 0.85},
+ {"t": 8, "key": "work/r/frames/0004.jpg", "ingredient": "paani (water)", "action": "pouring second cup of water", "vessel": "cup", "flame": "medium", "hand_quantity_hint": "cup_full", "confidence": 0.8},
+ {"t": 14, "key": "work/r/frames/0007.jpg", "ingredient": "adrak (ginger)", "action": "grating ginger over pan", "vessel": "grater", "flame": "medium", "hand_quantity_hint": "grated_small", "texture": "grated", "confidence": 0.75},
+ {"t": 26, "key": "work/r/frames/0013.jpg", "ingredient": null, "action": "water boiling", "texture": "rolling boil", "flame": "high", "hand_quantity_hint": "none", "confidence": 0.7},
+ {"t": 36, "key": "work/r/frames/0018.jpg", "ingredient": "chai patti (tea leaves)", "action": "adding tea leaves with spoon", "vessel": "spoon", "flame": "medium", "hand_quantity_hint": "two_spoons", "confidence": 0.8},
+ {"t": 48, "key": "work/r/frames/0024.jpg", "ingredient": "cheeni (sugar)", "action": "adding sugar with spoon", "vessel": "spoon", "flame": "medium", "hand_quantity_hint": "spoon_heaped", "confidence": 0.7},
+ {"t": 60, "key": "work/r/frames/0030.jpg", "ingredient": "doodh (milk)", "action": "pouring milk from cup", "vessel": "cup", "flame": "medium", "hand_quantity_hint": "cup_full", "colour": "light brown", "confidence": 0.85},
+ {"t": 72, "key": "work/r/frames/0036.jpg", "ingredient": null, "action": "chai boiling up", "colour": "deep brown", "texture": "rising boil", "flame": "high", "hand_quantity_hint": "none", "confidence": 0.8}
+]

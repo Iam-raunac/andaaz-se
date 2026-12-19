@@ -1,0 +1,22 @@
+{
+  "app": "python3 app.py",
+  "watch": {
+    "include": ["**"],
+    "exclude": ["README.md", "cdk*.json", "requirements*.txt", "**/__pycache__", ".venv", ".build"]
+  },
+  "context": {
+    "visionModelId": "us.amazon.nova-2-lite-v1:0",
+    "agentModelId": "us.amazon.nova-2-lite-v1:0",
+    "transcribeLanguage": "hi-IN",
+    "identifyMultipleLanguages": "false",
+    "enableGuardrail": "true",
+    "frameIntervalSeconds": "2",
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:target-partitions": ["aws"],
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:enablePartitionLiterals": true,
+    "@aws-cdk/aws-s3:createDefaultLoggingPolicy": true,
+    "@aws-cdk/aws-s3:serverAccessLogsUseBucketPolicy": true
+  }
+}

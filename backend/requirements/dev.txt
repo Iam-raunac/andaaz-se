@@ -1,0 +1,6 @@
+-r core.txt
+strands-agents>=1.70.0,<2
+pillow>=11.0
+imageio-ffmpeg>=0.6.0
+pytest>=8
+moto[s3,dynamodb]>=5

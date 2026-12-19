@@ -1,0 +1,86 @@
+import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { api, uploadToS3 } from '../lib/api.js'
+
+const MAX_SECONDS = 420
+
+function readDuration(file) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video')
+    v.preload = 'metadata'
+    v.onloadedmetadata = () => {
+      URL.revokeObjectURL(v.src)
+      resolve(v.duration)
+    }
+    v.onerror = () => resolve(null)
+    v.src = URL.createObjectURL(file)
+  })
+}
+
+export default function Uploader() {
+  const input = useRef(null)
+  const nav = useNavigate()
+  const [file, setFile] = useState(null)
+  const [duration, setDuration] = useState(null)
+  const [progress, setProgress] = useState(null)
+  const [error, setError] = useState(null)
+  const [drag, setDrag] = useState(false)
+
+  async function pick(f) {
+    setError(null)
+    if (!f) return
+    if (!f.type.startsWith('video/')) return setError('Yeh video file nahi hai')
+    if (f.size > 500 * 1024 * 1024) return setError('Video 500 MB se chhota hona chahiye')
+    const d = await readDuration(f)
+    if (d && d > MAX_SECONDS) return setError(`Video ${Math.round(d / 60)} minute ka hai. 7 minute se chhota rakho.`)
+    setFile(f)
+    setDuration(d)
+  }
+
+  async function start() {
+    try {
+      setError(null)
+      setProgress(0)
+      const { recipeId, upload } = await api.createRecipe(file)
+      await uploadToS3(upload, file, setProgress)
+      nav(`/r/${recipeId}`)
+    } catch (e) {
+      setError(e.message)
+      setProgress(null)
+    }
+  }
+
+  return (
+    <div className="card p-6">
+      <h2 className="text-2xl font-bold">Naya video daalo</h2>
+      <p className="mb-4 text-masala-soft">
+        Ghar mein koi bhi dish banate hue phone se record karo, Hinglish mein bolte hue. 7 minute tak.
+      </p>
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]) }}
+        onClick={() => input.current?.click()}
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition ${drag ? 'border-haldi bg-haldi/10' : 'border-masala/20 hover:border-haldi'}`}
+      >
+        <div className="text-lg font-semibold">{file ? file.name : 'Video yahan chhodo ya click karo'}</div>
+        <div className="text-sm text-masala-soft">
+          {file ? `${(file.size / 1048576).toFixed(1)} MB${duration ? ` · ${Math.floor(duration / 60)}:${String(Math.round(duration % 60)).padStart(2, '0')} min` : ''}` : 'MP4 ya MOV (iPhone), max 500 MB'}
+        </div>
+        <input ref={input} type="file" accept="video/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      </div>
+      {progress !== null && (
+        <div className="mt-4">
+          <div className="h-2 overflow-hidden rounded-full bg-masala/10">
+            <div className="h-full bg-haldi transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+          </div>
+          <div className="mt-1 text-sm text-masala-soft">Upload: {Math.round(progress * 100)}%</div>
+        </div>
+      )}
+      {error && <div className="mt-3 rounded-lg bg-mirchi/10 px-3 py-2 text-sm text-mirchi">{error}</div>}
+      <button className="btn-primary mt-4 w-full" disabled={!file || progress !== null} onClick={start}>
+        Recipe banao
+      </button>
+    </div>
+  )
+}

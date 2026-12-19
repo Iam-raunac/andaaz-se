@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+frontend/dist/
+frontend/public/config.json
+infra/.build/
+infra/cdk.out/
+cdk-outputs.json
+.DS_Store
+*.mp4
+*.mov
+.env
